@@ -39,8 +39,3 @@ Processes audio using the **Web Audio API** — no audio is sent anywhere.
 2. Open `chrome://extensions` → enable **Developer mode**
 3. Click **Load unpacked** → select the repo folder
 
-## Tech
-
-- Manifest V3
-- Web Audio API (BiquadFilter, DynamicsCompressor, GainNode)
-- No dependencies, no build step
