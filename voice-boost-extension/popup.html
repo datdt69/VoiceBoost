@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VoiceBoost</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      width: 300px;
+      background: #f4f4f5;
+      color: #18181b;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 13px;
+      user-select: none;
+    }
+
+    /* ── Header ───────────────────────────────────────────── */
+    .header {
+      background: #ffffff;
+      padding: 14px 16px;
+      border-bottom: 1px solid #e4e4e7;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      width: 34px; height: 34px;
+      background: #6c63ff;
+      border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+      color: #fff;
+      letter-spacing: -0.5px;
+      flex-shrink: 0;
+    }
+    .title    { font-size: 14px; font-weight: 700; color: #18181b; }
+    .subtitle { font-size: 11px; color: #a1a1aa; margin-top: 1px; }
+
+    /* ── Power toggle ─────────────────────────────────────── */
+    .toggle { position: relative; display: inline-block; width: 44px; height: 24px; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .tog-track {
+      position: absolute; inset: 0;
+      background: #d4d4d8;
+      border-radius: 24px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .tog-track::after {
+      content: '';
+      position: absolute;
+      width: 18px; height: 18px;
+      left: 3px; top: 3px;
+      background: #fff;
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0,0,0,.2);
+      transition: transform 0.2s;
+    }
+    input:checked ~ .tog-track { background: #6c63ff; }
+    input:checked ~ .tog-track::after { transform: translateX(20px); }
+
+    /* ── Status pill ──────────────────────────────────────── */
+    .status-bar {
+      padding: 8px 16px;
+      background: #ffffff;
+      border-bottom: 1px solid #e4e4e7;
+      display: flex; align-items: center; gap: 7px;
+      font-size: 11px; color: #71717a;
+    }
+    .status-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: #d4d4d8; flex-shrink: 0;
+      transition: background 0.3s;
+    }
+    .status-dot.active { background: #22c55e; }
+    .status-dot.error  { background: #ef4444; }
+
+    /* ── Main body ────────────────────────────────────────── */
+    .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 14px; }
+
+    /* ── Section ──────────────────────────────────────────── */
+    .section {
+      background: #ffffff;
+      border: 1px solid #e4e4e7;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .section-header {
+      padding: 10px 14px 0;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .07em;
+      text-transform: uppercase;
+      color: #a1a1aa;
+    }
+
+    /* ── Presets ──────────────────────────────────────────── */
+    .presets {
+      display: flex;
+      gap: 0;
+      padding: 10px 12px 12px;
+    }
+    .preset-btn {
+      flex: 1;
+      padding: 9px 4px 8px;
+      background: #f4f4f5;
+      border: 1.5px solid #e4e4e7;
+      color: #71717a;
+      font-size: 11px; font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .preset-btn:first-child { border-radius: 7px 0 0 7px; border-right: none; }
+    .preset-btn:last-child  { border-radius: 0 7px 7px 0; border-left: none; }
+    .preset-btn:not(:first-child):not(:last-child) { border-right: none; }
+
+    .preset-btn:hover { background: #ededf0; color: #3f3f46; }
+    .preset-btn.active {
+      background: #6c63ff;
+      border-color: #6c63ff;
+      color: #ffffff;
+      z-index: 1;
+    }
+    .preset-db { font-size: 10px; opacity: 0.75; margin-top: 2px; }
+
+    /* ── Slider rows ──────────────────────────────────────── */
+    .sliders { padding: 10px 14px 14px; display: flex; flex-direction: column; gap: 14px; }
+
+    .slider-row {}
+    .slider-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 8px;
+    }
+    .slider-label {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 600; color: #3f3f46;
+    }
+    .slider-label .icon { display: none; }
+    .slider-label .hint {
+      font-size: 10px; color: #a1a1aa; font-weight: 400;
+    }
+    .slider-num {
+      font-size: 12px; font-weight: 700;
+      color: #6c63ff;
+      background: #ede9fe;
+      padding: 1px 7px;
+      border-radius: 20px;
+      min-width: 44px;
+      text-align: center;
+    }
+    .slider-num.music-num {
+      color: #7c3aed;
+      background: #ede9fe;
+    }
+
+    input[type=range] {
+      -webkit-appearance: none;
+      width: 100%; height: 4px;
+      border-radius: 4px;
+      background: #e4e4e7;
+      outline: none; cursor: pointer;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      background: #6c63ff;
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(108,99,255,.35);
+      transition: transform .15s;
+    }
+    input[type=range].music-range::-webkit-slider-thumb {
+      background: #7c3aed;
+    }
+    input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+    /* ── Divider ──────────────────────────────────────────── */
+    .row-divider {
+      border: none; border-top: 1px solid #f0f0f2; margin: 0 14px;
+    }
+
+    /* ── Disabled state ───────────────────────────────────── */
+    .controls { transition: opacity .25s; }
+    .controls.disabled { opacity: .35; pointer-events: none; }
+
+    /* ── Footer ───────────────────────────────────────────── */
+    .footer {
+      padding: 9px 16px;
+      background: #ffffff;
+      border-top: 1px solid #e4e4e7;
+      display: flex; justify-content: space-between;
+      font-size: 10px; color: #a1a1aa;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <div class="logo">VB</div>
+      <div>
+        <div class="title">VoiceBoost</div>
+        <div class="subtitle">Dialogue Enhancer for YouTube</div>
+      </div>
+    </div>
+    <label class="toggle">
+      <input type="checkbox" id="mainToggle" />
+      <span class="tog-track"></span>
+    </label>
+  </div>
+
+  <!-- Status -->
+  <div class="status-bar">
+    <div class="status-dot" id="statusDot"></div>
+    <span id="statusText">Waiting for connection…</span>
+  </div>
+
+  <!-- Controls -->
+  <div class="body">
+    <div class="controls" id="controls">
+
+      <!-- Preset selector -->
+      <div class="section">
+        <div class="section-header">Intensity</div>
+        <div class="presets">
+          <button class="preset-btn" data-preset="light">
+            Light
+            <div class="preset-db">−4 dB</div>
+          </button>
+          <button class="preset-btn active" data-preset="standard">
+            Standard
+            <div class="preset-db">−7 dB</div>
+          </button>
+          <button class="preset-btn" data-preset="strong">
+            Strong
+            <div class="preset-db">−11 dB</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Manual sliders -->
+      <div class="section">
+        <div class="section-header">Fine-tune</div>
+        <div class="sliders">
+
+          <div class="slider-row">
+            <div class="slider-header">
+              <div class="slider-label">
+                <span class="icon">🗣️</span>
+                Voice Boost
+                <span class="hint">2.8 kHz</span>
+              </div>
+              <span class="slider-num" id="speechVal">+5.0 dB</span>
+            </div>
+            <input type="range" id="speechSlider" min="0" max="12" step="0.5" value="5" />
+          </div>
+
+          <hr class="row-divider" />
+
+          <div class="slider-row">
+            <div class="slider-header">
+              <div class="slider-label">
+                <span class="icon">🎵</span>
+                Music Cut
+                <span class="hint">bass ≤ 220 Hz</span>
+              </div>
+              <span class="slider-num music-num" id="musicVal">−16 dB</span>
+            </div>
+            <input type="range" class="music-range" id="musicSlider" min="-40" max="0" step="1" value="-16" />
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    <span>VoiceBoost v1.1</span>
+    <span>YouTube only</span>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
